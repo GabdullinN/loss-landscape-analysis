@@ -2,7 +2,7 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -178,7 +178,7 @@ def eval_save_esd(hessian,n_iter=100,n_v=1,max_v=10,mask_idx=None,to_save=False,
             if not os.path.exists(res_dir):
                 os.makedirs(res_dir)
             with open(os.path.join(res_dir,'hessian_criteria_{}.log'.format(exp_name)), 'a') as log_file:
-                    log_file.write('re: {}, Kh{}: {}, Ct: {}\n'.format(re,n_kh,Khn,Ct))
+                    log_file.write(f're: {re:.4f}, Kh{n_kh:.4f}: {Khn:.4f}, Ct: {Ct:.4f}\n')
         
         return re, Khn, Ct
 
@@ -210,7 +210,7 @@ def viz_esd(model,metric,eigs=False,top_n=2,eigs_n_iter=100,eigs_tol=1e-3,trace=
     :viz_dir - path to directory to save output plots
     :res_dir - path to directory to save output results
     :exp_name - tag of experiment used in names of output files
-    returns a list of possible results [eigenvalues,eigenvectors,re,Khn] 
+    returns a dist of results 
     """
 
     if calc_crit and not esd:
@@ -219,7 +219,7 @@ def viz_esd(model,metric,eigs=False,top_n=2,eigs_n_iter=100,eigs_tol=1e-3,trace=
     if check_hesd_type and not calc_crit:
         raise AttributeError('HESD type check is requested but Hessian criteria calculation is disabled! Please call viz_esd with calc_crit=True.')
 
-    results = [None,None,None,None,None,None,None] # eigenvalues, eigenvectors, trace, re, Khn, Ct, HESD_type
+    results = {} # to be filled with eigenvalues, eigenvectors, trace, re, Khn, Ct, HESD_type
     hessian = hessian_calc(model,metric)
 
     ### check if mask_idx is not list, or negative values in mask_idx, or values greater than the number of model layers are present
@@ -233,19 +233,19 @@ def viz_esd(model,metric,eigs=False,top_n=2,eigs_n_iter=100,eigs_tol=1e-3,trace=
                             to_viz=to_viz,viz_dir=viz_dir,res_dir=res_dir,exp_name=exp_name,calc_crit=calc_crit,n_kh=n_kh)
 
         if calc_crit: 
-            results[3] = re
-            results[4] = Khn
-            results[5] = Ct
+            results['re'] = re
+            results['Khn'] = Khn
+            results['Ct'] = Ct
             if check_hesd_type:
-                results[6] = mp_hesd_check(Ct)
+                results['HESD_type'] = mp_hesd_check(Ct)
 
     if eigs:
-        res = hessian.eigs_calc(top_n=top_n,n_iter=eigs_n_iter,tol=eigs_tol,mask_idx=mask_idx)
-        results[0] = res[0]
-        results[1] = res[1]
+        eigenvalues, eigenvectors = hessian.eigs_calc(top_n=top_n,n_iter=eigs_n_iter,tol=eigs_tol,mask_idx=mask_idx)
+        results['eigenvalues'] = eigenvalues
+        results['eigenvectors'] = eigenvectors
         
     if trace:
-        results[2] = hessian.tr_calc(n_iter=trace_n_iter,tol=trace_tol,mask_idx=mask_idx)
+        results['trace'] = hessian.tr_calc(n_iter=trace_n_iter,tol=trace_tol,mask_idx=mask_idx)
         
     hessian.reset()
     
@@ -254,15 +254,15 @@ def viz_esd(model,metric,eigs=False,top_n=2,eigs_n_iter=100,eigs_tol=1e-3,trace=
         if not os.path.exists(res_dir):
             os.makedirs(res_dir)
         
-        if results[0] is not None:
+        if 'eigenvalues' in results:
             with open(os.path.join(res_dir,'eigenvalues_{}.log'.format(exp_name)), 'a') as log_file:
-                log_file.write('{}\n'.format(results[0]))
-        if results[1] is not None:
+                log_file.write(f"{results['eigenvalues']}\n")
+        if 'eigenvectors' in results:
             with open(os.path.join(res_dir,'eigenvectors_{}.pickle'.format(exp_name)), 'wb') as save_file:
-                pickle.dump(results[1], save_file, protocol=pickle.HIGHEST_PROTOCOL)
-        if results[2] is not None:
+                pickle.dump(results['eigenvectors'], save_file, protocol=pickle.HIGHEST_PROTOCOL)
+        if 'trace' in results:
             with open(os.path.join(res_dir,'trace_{}.log'.format(exp_name)), 'a') as log_file:
-                log_file.write('{}\n'.format(results[2]))
+                log_file.write(f"{results['trace']:.4f}\n")
     
     return results
 

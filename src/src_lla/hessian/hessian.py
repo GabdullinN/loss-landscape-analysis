@@ -2,7 +2,7 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 
 import torch
@@ -14,9 +14,11 @@ from src_lla.loss_landscapes.model_interface.model_parameters import rand_u_like
 from src_lla.hessian.utils import list_prod, update_vect, list_norm, get_params_grads, ortho_vect, hes_prod, gen_mask_tens
 
 
-def tol_check(a1,a2,a3,c,tol):
-    return abs(a1 - a2) / (abs(a3) + c) < tol
-    
+#def tol_check(a1,a2,a3,c,tol):
+#    return abs(a1 - a2) / (abs(a3) + c) < tol
+
+def tol_check(a1, a2, a3, c, tol):
+    return (np.abs(a1 - a2) / (np.abs(a3) + c) < tol).all()
 
 class hessian_calc():
     def __init__(self, model, metric): 

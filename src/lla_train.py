@@ -3,7 +3,7 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 import copy
 import argparse
@@ -34,8 +34,8 @@ def main(args):
     if args.cuda:
         print('Checking if cuda is available...')
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        if device == 'cpu':
-            print('Warning! --cuda was specified but cuda is not available!')
+        #if device == 'cpu':
+        #    print('Warning! --cuda was specified but cuda is not available!')
     else:
         device = 'cpu'
     print("Project running on device: ", device)
@@ -193,7 +193,7 @@ def main(args):
 
             #model.train()
             
-        cur_loss = train_loss / ((epoch+1)*len(train_loader)) # / batch_size?!
+        cur_loss = train_loss / ((epoch+1)*len(train_loader))
         
         with open(os.path.join(log_dir,'{}.log'.format(exp_name)), 'a') as log_file:
             if calc_train_acc:

@@ -1,15 +1,15 @@
-# The main model train script
-# You can import your loader from loaders to plot loss landscapes and/or evaluate hessian
+# This script shows how to conduct hessian analsys without plotting loss landscapes
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 import copy
 import argparse
 import os
 import random
 import warnings
+import time
 
 # import the main Hessian analysis function
 from src_lla import viz_esd
@@ -27,8 +27,8 @@ def main(args):
     if args.cuda:
         print('Checking if cuda is available...')
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        if device == 'cpu':
-            print('Warning! --cuda was specified but cuda is not available!')
+        #if device == 'cpu':
+        #    print('Warning! --cuda was specified but cuda is not available!')
     else:
         device = 'cpu'
     print("Project running on device: ", device)
@@ -89,6 +89,8 @@ def main(args):
     x_plot, y_plot = iter(train_loader).__next__() # data that the evaluator will use when evaluating loss
     metric = CustomLoss(x_plot, y_plot, device) # loss is evaluated via metric so no need to specify criterion
 
+    t0 = time.time()
+
     # random init esd
     cur_name = 'esd_init_' + exp_name
     res = viz_esd(model,metric,mask_idx=mask_idx,esd=True,eigs=True,trace=True,calc_crit=True,to_save=True,to_viz=False,res_dir=res_dir,viz_dir=viz_dir,exp_name=cur_name)
@@ -98,6 +100,9 @@ def main(args):
     model.to(device)
     cur_name = 'esd_pretrained_' + exp_name
     res = viz_esd(model,metric,mask_idx=mask_idx,esd=True,eigs=True,trace=True,calc_crit=True,to_save=True,to_viz=False,res_dir=res_dir,viz_dir=viz_dir,exp_name=cur_name)
+
+    t1 = time.time() - t0
+    print(f'Evaluation took {t1:.2f} seconds')
             
     
 if __name__ == '__main__':

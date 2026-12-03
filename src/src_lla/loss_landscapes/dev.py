@@ -2,8 +2,9 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
+import os
 import torch
 from copy import deepcopy
 import warnings
@@ -111,7 +112,7 @@ def viz_lla(model, metric, device, dist=1, steps=40, num_plots=4, num_per_plot=2
     :optimizer - torch optimizer object (only Adam is supported)
     :to_save - whether to save the results in viz_dir
     :to_viz - whether to show to plots (in notebook)
-    :return_loss - whether to return loss array used to generate the landscape plot (only supported for random axes)
+    :return_loss - whether to return loss array used to generate the landscape plot
     :raa - aliase of freeze, number of layer to freeze the weights
     """
 
@@ -147,6 +148,12 @@ def viz_lla(model, metric, device, dist=1, steps=40, num_plots=4, num_per_plot=2
         viz_dir = default_viz_dir 
     if to_save and res_dir is None:
         res_dir = default_res_dir 
+
+    if to_save:
+        if not os.path.exists(viz_dir):
+            os.makedirs(viz_dir)
+        if not os.path.exists(res_dir):
+            os.makedirs(res_dir)
 
     # get hessian decomposition if it is needed
     if eval_hessian or axes == 'hessian': #or viz_dev: 

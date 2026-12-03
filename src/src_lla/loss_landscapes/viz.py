@@ -2,9 +2,10 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 import os
+import math
 import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
@@ -56,10 +57,17 @@ def eval_save_landscape(model, metric, STEP = 1, STEPS=40, num_plots=4, num_per_
     :viz_dev - alias for all_modes, whether to use a predefined set of settings
     :cap_loss - value at which loss will be clipped
     :dcopy - whether some functions are allowed to deepcopy the model
-    :return_loss - whether to return loss array used to generate the landscape plot (only supported for random axes)
+    :return_loss - whether to return loss array used to generate the landscape plot 
     :viz_dir - path to directory for output files
     :axes - type of axes used to plot loss landscape
     """
+
+    if num_plots <= 0:
+        print(f'Requested invalid {num_plots} number of plots, changing to 1')
+        num_plots = 1
+    if num_per_plot <= 0: 
+        print(f'Requested invalid {num_per_plot} number of plots per line, changing to 1')
+        num_per_plot = 1
     
     if to_viz and viz_dir is None:
         viz_dir = default_viz_dir
@@ -67,32 +75,54 @@ def eval_save_landscape(model, metric, STEP = 1, STEPS=40, num_plots=4, num_per_
     # original eval_plot_landscape mode
     if not viz_dev and a1 is None and a2 is None and num_plots > 1:
         
-        n_h = num_plots // num_per_plot
-        n_v = num_plots // n_h
+        n_h = math.ceil(num_plots / num_per_plot)   # number of rows
+        n_v = num_per_plot # number of columns
+    
+        figure, axis = plt.subplots(
+            n_h, n_v,
+            figsize=(15, 15 * (num_plots / 4) / (num_per_plot / 2)),
+            subplot_kw=dict(projection='3d'),
+        )
+    
+        # Normalize axis to a 2D array so indexing is uniform
+        axis = np.atleast_2d(axis)
 
-        figure, axis = plt.subplots(n_h, n_v,figsize=(int(15), int(15*(num_plots/4)/(num_per_plot/2))),subplot_kw=dict(projection='3d')) 
-
+        if n_h * n_v == 1:
+            axis = np.array([[axis]], dtype=object)
+        else:
+            axis = np.asarray(axis, dtype=object).reshape(n_h, n_v)
+    
         loss_all = {}
-
+        plot_idx = 0
+    
         for h in range(n_h):
             for v in range(n_v):
-
-                loss_data = src_lla.loss_landscapes.random_plane(model, metric, distance=STEP, steps=STEPS, normalization=normalization, order=order, deepcopy_model=True, a1=a1, a2=a2, mode=mode, raa=raa, b_sqrt=b_sqrt)
-
+                if plot_idx >= num_plots:
+                    # Hide any unused subplots in the last row
+                    axis[h][v].set_visible(False)
+                    continue
+    
+                loss_data = src_lla.loss_landscapes.random_plane(
+                    model, metric, distance=STEP, steps=STEPS,
+                    normalization=normalization, order=order,
+                    deepcopy_model=True, a1=a1, a2=a2, mode=mode,
+                    raa=raa, b_sqrt=b_sqrt,
+                )
+    
                 if cap_loss:
-                    loss_data = loss_data.clip(0,cap_loss)
-
-                tag = str(h)+str(v)
+                    loss_data = loss_data.clip(0, cap_loss)
+    
+                tag = f"{h}{v}"
                 loss_all[tag] = loss_data
-                
-                if num_plots == 2:
-                    ax = axis[v]
-                else:
-                    ax = axis[h][v]
-                #ax = plt.axes(projection='3d')
+
+                ax = axis[h][v]
+    
                 X = np.array([[j for j in range(STEPS)] for i in range(STEPS)])
                 Y = np.array([[i for _ in range(STEPS)] for i in range(STEPS)])
-                ax.plot_surface(X, Y, loss_data, rstride=1, cstride=1, cmap='viridis', edgecolor='none')
+                ax.plot_surface(X, Y, loss_data, rstride=1, cstride=1,
+                                cmap='viridis', edgecolor='none')
+    
+                plot_idx += 1
                 
         if to_save:
             figure.savefig(os.path.join(viz_dir, exp_name + '.png'))
@@ -135,6 +165,8 @@ def eval_save_landscape(model, metric, STEP = 1, STEPS=40, num_plots=4, num_per_
     else:
         # viz dev - fixed parameter settings
 
+        loss_all = {}
+
         n_h = 2
         if axes == 'random':
             n_v = 2
@@ -160,62 +192,65 @@ def eval_save_landscape(model, metric, STEP = 1, STEPS=40, num_plots=4, num_per_
         # mode=add with dist=1 and norm=None
         res['00'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization=None, deepcopy_model=dcopy, a1=dir_one, a2=dir_two, mode='add', raa=raa, b_sqrt=b_sqrt)
         titles['00'] = 'rand axes with add and no norm'
+        loss_all['00'] = res['00']
         # mode=add with dist=1 and norm=w
         res['01'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='weight', deepcopy_model=dcopy, a1=dir_one, a2=dir_two, mode='add', raa=raa, b_sqrt=b_sqrt)
         titles['01'] = 'rand axes with add and norm=weight'
+        loss_all['01'] = res['01']
         # mode=add with dist=1 and norm=filter, L1
         res['10'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', order=1, deepcopy_model=dcopy, a1=dir_one, a2=dir_two, mode='add', raa=raa, b_sqrt=b_sqrt)
         titles['10'] = 'rand axes with add and norm=filter L1'
+        loss_all['10'] = res['10']
         # mode=add with dist=1 and norm=filter, L2
         res['11'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', order=2, deepcopy_model=dcopy, a1=dir_one, a2=dir_two, mode='add', raa=raa, b_sqrt=b_sqrt)
         titles['11'] = 'rand axes with add and norm=filter, L2 norm'
+        loss_all['11'] = res['11']
 
         # hessian part
         if axes == 'hessian':
             # mode=add with dist=1 and norm=None, hessian axes
             res['20'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization=None, deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['20'] = 'hessian axes with add and no norm'
+            loss_all['20'] = res['20']
             # mode=add with dist=1 and norm=w, hessian axes
             res['21'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='weight', deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['21'] = 'hessian axes with add and norm=weight'
+            loss_all['21'] = res['21']
             # mode=add with dist=1 and norm=filter, L1, hessian axes
             res['30'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', order=1, deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['30'] = 'hessian axes with add and norm=filter L1'
+            loss_all['30'] = res['30']
             # mode=add with dist=1 and norm=filter, L2, hessian axes
             res['31'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', order=2, deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['31'] = 'hessian axes with add and norm=filter, L2 norm'
+            loss_all['31'] = res['31']
 
         # adam part
         if axes == 'adam':
             # mode=add with dist=1 and norm=None, adam axes
             res['20'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization=None, deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['20'] = 'adam axes with add and no norm'
+            loss_all['20'] = res['20']
             # mode=add with dist=1 and norm=w, adam axes
             res['21'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='weight', deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['21'] = 'adam axes with add and norm=weight'
+            loss_all['21'] = res['21']
             # mode=add with dist=1 and norm=filter, L1, adam axes
             res['30'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', order=1, deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['30'] = 'adam axes with add and norm=filter L1'
+            loss_all['30'] = res['30']
             # mode=add with dist=1 and norm=filter, L2, adam axes
             res['31'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', order=2, deepcopy_model=dcopy, a1=a1, a2=a2, mode='add', raa=raa, b_sqrt=b_sqrt)
             titles['31'] = 'adam axes with add and norm=filter L2 '
+            loss_all['31'] = res['31']
             # see title
             res['40'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization=None, deepcopy_model=dcopy, a1=a1, a2=a2, mode='moment', raa=raa, b_sqrt=True)
             titles['40'] = 'adam axes with adam eq and no norm'
+            loss_all['40'] = res['40']
             # see title
             res['41'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter',deepcopy_model=dcopy, a1=a1, a2=a2, mode='moment', raa=raa, b_sqrt=True)
             titles['41'] = 'adam axes with adam eq, filter norm=filter L2'
-            ''' # dev version
-            # see title
-            res['41'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization=None, deepcopy_model=dcopy, a1=a1, a2=a2, mode='moment', raa=raa, b_sqrt=False)
-            titles['41'] = 'adam axes with adam eq, no norm and b no sqrt'
-            # see title
-            res['50'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', deepcopy_model=dcopy, a1=a1, a2=a2, mode='moment', raa=raa, b_sqrt=True)
-            titles['50'] = 'adam axes with adam eq, filter norm and sqrt(b)'
-            # see title
-            res['51'] = src_lla.loss_landscapes.random_plane(model, metric, distance=1, steps=STEPS, normalization='filter', deepcopy_model=dcopy, a1=a1, a2=a2, mode='moment', raa=raa, b_sqrt=False)
-            titles['51'] = 'adam axes with adam eq, filter norm and b no sqrt'
-            '''
+            loss_all['41'] = res['41']
                 
         if cap_loss:
             print('clipping loss at ', cap_loss)
@@ -238,6 +273,11 @@ def eval_save_landscape(model, metric, STEP = 1, STEPS=40, num_plots=4, num_per_
             plt.show() 
         else:
             plt.close()
+
+        if return_loss:
+            return loss_all
+        else:
+            return None
         
         return None
         

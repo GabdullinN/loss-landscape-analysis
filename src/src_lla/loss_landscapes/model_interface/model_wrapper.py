@@ -1,4 +1,3 @@
-
 # Original functions by marcellodebernardi as part of loss landscapes library distributed under MIT license
 
 # Incorporated into loss landscape analysis (lla) library mostly without modifications
@@ -6,7 +5,7 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 """ Class used to define interface to complex models """
 

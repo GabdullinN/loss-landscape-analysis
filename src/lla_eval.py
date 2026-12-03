@@ -3,7 +3,7 @@
 
 # This library is distributed under Apache 2.0 license
 
-# (c) Kryptonite, 2024-2025
+# (c) Kryptonite, 2024-2026
 
 import copy
 import argparse
@@ -11,6 +11,7 @@ import os
 import random
 import warnings
 import sys
+import time
 
 # import the main loss landscape analysis function
 from src_lla import viz_lla
@@ -32,8 +33,8 @@ def main(args):
     if args.cuda:
         print('Checking if cuda is available...')
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        if device == 'cpu':
-            print('Warning! --cuda was specified but cuda is not available!')
+        #if device == 'cpu':
+        #    print('Warning! --cuda was specified but cuda is not available!')
     else:
         device = 'cpu'
     print("Project running on device: ", device)
@@ -148,9 +149,12 @@ def main(args):
     cur_name = 'eval_' + exp_name
     
     #model.eval()
+    t0 = time.time()
     viz_lla(model=model, metric=metric, device=device, dist=dist, steps=steps,  num_plots = num_plots, num_per_plot=num_per_plot, 
             axes=axes, normalization=normalization, order=order, cur_name=cur_name, mode=mode, viz_dev=viz_dev, 
             cap_loss=cap_loss, raa=raa, viz_dir=viz_dir, eval_hessian=eval_hessian, optimizer=None,res_dir=res_dir,calc_crit=calc_crit,n_kh=n_kh)
+    t1 = time.time() - t0
+    print(f'Evaluation took {t1:.2f} seconds')
     
     
 if __name__ == '__main__':

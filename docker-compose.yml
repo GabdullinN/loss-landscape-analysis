@@ -1,6 +1,6 @@
 services:
   lla-cpu:
-    build: ./build
+    build: ./build/build-cpu
     image: lla-cpu
     container_name: lla-container
     volumes:
@@ -8,7 +8,7 @@ services:
     tty: true
 
   lla-cpu-jup:
-    build: ./build-jup
+    build: ./build/build-cpu-jup
     image: lla-cpu-jup
     container_name: lla-container
     environment:
@@ -20,7 +20,7 @@ services:
     tty: true
 
   lla-gpu:
-    build: ./build
+    build: ./build/build-gpu
     image: lla-gpu
     container_name: lla-container
     environment:
@@ -37,7 +37,7 @@ services:
     tty: true
 
   lla-gpu-jup:
-    build: ./build-jup
+    build: ./build/build-gpu-jup
     image: lla-gpu-jup
     container_name: lla-container
     environment:

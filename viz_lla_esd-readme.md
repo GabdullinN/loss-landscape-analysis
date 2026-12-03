@@ -26,6 +26,9 @@ Input arguments of functions that can be imported from LLA library
 - optimizer - torch optimizer object (optional), default None
 - to_viz - whether to show visualization results with plt.show(), applicable to Jupyter notebooks, default False
 - to_save - whether to save the results (plots, spectra, criteria etc), default True
+- return_loss - whether to return loss values used to plot landscapes, default False
+
+if return_loss = True and multiple landscapes are requested, returns dictionary with keys being image tags (row,column as string) and values being loss values as np.array; when a single landscape is requested returns loss values as np.array; otherwise returns None.
 
 **viz_esd arguments**
 - model - neural network model object (torch nn.Module); it should be possible to call inference (forward) as pred = model(x)

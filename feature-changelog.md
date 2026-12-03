@@ -11,3 +11,6 @@ Update 01-13-2025
 
 Update 12-09-2025
 * Hessian criterion Ct calculation and HESD type (MP/MN) check
+
+Update 11-27-2026
+* Embedding distribution analysis metrics: Procrustes mean cosine similarity and residual, Mean Centroid Distance, Inter Class Separation, Inductive Margins histogram and mean.
